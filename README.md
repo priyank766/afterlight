@@ -97,9 +97,23 @@ it work, and read every question before you press Yes. [Known issues](KNOWN_ISSU
 
 ## Development
 
+```text
+afterlight/
+  agent/     decides: the main loop, instant commands, safety rules, memory
+  voice/     hears: speech to text, and repairing misheard names
+  screen/    reads windows; clicks, types and opens apps
+  ui/        the window and the bar
+  model.py   the prompt, and the local model server
+tests/
+  unit/      offline, needs no model
+  sim/       the real model on made-up websites
+  model/     speed and accuracy of the model alone
+  desktop/   the whole app on the real screen
+```
+
 ```powershell
 $py = "$env:USERPROFILE\.venvs\voice-agent\Scripts\python.exe"
-& $py -m pytest -q tests
+& $py -m pytest -q tests/unit
 ```
 
 These tests need no model and never touch your screen. The ones that use the real model, or the real desktop, are described

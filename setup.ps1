@@ -43,6 +43,6 @@ if (-not $ShortcutsOnly) {
     }
     if (Test-Path 'vendor\tmp') { Remove-Item 'vendor\tmp' -Recurse -Force }
 }
-& $python -m app --shortcuts
+& $python -m afterlight --shortcuts
 if ($LASTEXITCODE) { throw 'Making the shortcuts failed.' }
 'Ready. Start Afterlight from the Start menu or the desktop.'

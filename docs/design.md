@@ -79,4 +79,4 @@ Ideas, not code.
 
 ## Checks
 
-One scenario per rule, in `tests/test_design.py` (offline) and `tests/sim_tabs.py` (real model, invented sites).
+One scenario per rule, in `tests/unit/test_design.py` (offline) and `tests/sim/sim_tabs.py` (real model, invented sites).

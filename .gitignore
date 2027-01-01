@@ -1,18 +1,10 @@
 # models and llama.cpp: setup.ps1 downloads them
 vendor/
-# made while running; recipes and routes hold words from your own requests
-settings.json
-names.txt
-recipes.json
-routes.json
-remembered.json
-timings.jsonl
-problems.jsonl
-*.log
-app.ico
+# made while running: settings, logs, and what was learned from your own requests
+data/
 __pycache__/
 .pytest_cache/
 .venv/
 tests/voice/
-tests/shots/
-tests/e2e_report*.json
+tests/desktop/shots/
+tests/desktop/e2e_report*.json

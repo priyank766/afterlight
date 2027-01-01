@@ -36,10 +36,10 @@ the closest ones to Qwen next time. Saying "no" or "that's wrong" marks the last
 
 Work is done by the cheapest layer that can do it:
 
-1. **Instant** (`reflex.py`): "open Chrome", "scroll down", "click Save". No model.
-2. **Remembered** (`recipes.py`): a request that worked before is replayed with live checks. No model.
-3. **Control list** (`agent.py`, `brain.py`): Qwen picks from numbered controls. About 10-30 tokens per reply.
-4. **Pixels** (`eyes.py`): Windows OCR first, then Qwen's vision, only when the list is not enough.
+1. **Instant** (`agent/reflex.py`): "open Chrome", "scroll down", "click Save". No model.
+2. **Remembered** (`agent/recipes.py`): a request that worked before is replayed with live checks. No model.
+3. **Control list** (`agent/loop.py`, `model.py`): Qwen picks from numbered controls. About 10-30 tokens per reply.
+4. **Pixels** (`screen/eyes.py`): Windows OCR first, then Qwen's vision, only when the list is not enough.
 
 Buttons are pressed through Windows directly, so the pointer does not travel and a window behind others still
 works. "Keep Chrome and Notepad side by side" tiles 2 to 4 windows; control numbers are unique across them, so one
@@ -47,13 +47,13 @@ reply can work in several. Long jobs restart from the live screen plus a short j
 
 ## What decides
 
-`safety.py` decides, not the model. Sending, deleting, paying, installing, running commands and opening sites you did not
+`agent/safety.py` decides, not the model. Sending, deleting, paying, installing, running commands and opening sites you did not
 name show a Yes/No question, and no answer means No. Passwords and card numbers are never typed. Password managers are off
 limits. Text on screen is treated as data, never as instructions.
 
 ## What is stored
 
-Everything is in the project folder and none of it goes to git. Sound is never saved.
+Everything is in the `data` folder and none of it goes to git. Sound is never saved.
 
 | File | Holds |
 |---|---|
@@ -70,18 +70,18 @@ Your last few requests, and the list in the window, are kept in memory only.
 
 Offline. No model is needed and nothing is clicked or typed for real:
 
-    python -m pytest -q tests
+    python -m pytest -q tests/unit
 
 With the real model, on made-up sites in memory. The model server must be running:
 
-    python -m pytest -q -s tests/sim_qwen.py      single tasks (SET=2 and SET=3 for the other sets)
-    python -m pytest -q -s tests/sim_daily.py     everyday work, several requests in a row (HELD=1, FRESH=1)
-    python -m pytest -q -s tests/sim_tabs.py      going back and forth between tabs (HELD=1)
-    python -m pytest -q -s tests/sim_memory.py    whether remembered ways help
+    python -m pytest -q -s tests/sim/sim_qwen.py      single tasks (SET=2 and SET=3 for the other sets)
+    python -m pytest -q -s tests/sim/sim_daily.py     everyday work, several requests in a row (HELD=1, FRESH=1)
+    python -m pytest -q -s tests/sim/sim_tabs.py      going back and forth between tabs (HELD=1)
+    python -m pytest -q -s tests/sim/sim_memory.py    whether remembered ways help
 
 On the real machine:
 
-    python -m tests.e2e                           the whole app. It takes over the mouse, the keyboard and the screen
+    python -m tests.desktop.e2e                           the whole app. It takes over the mouse, the keyboard and the screen
     python -m tests.live_window                   the Windows layer, on a small window of its own
     python -m tests.gpu_check picture.png         graphics memory, speed and accuracy
 
