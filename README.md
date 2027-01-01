@@ -67,9 +67,10 @@ It understands English and answers on screen, not aloud. If it mishears a name, 
 
 ## How it works
 
-<p align="center"><img src="docs/steps.svg" alt="Listen: your words become text while you speak. Look: it reads the buttons and text in the window. Act: it picks the next step, and asks if it matters. Check: it looks again until the request is done." width="100%"></p>
+You speak, and your words become text. Qwen, a small language model, reads what is in the window in front and decides the next
+step. Afterlight does it, looks at what changed, and goes on until the request is done.
 
-Why it is quick:
+What makes it quick:
 
 - **It reads controls, not pictures.** Windows already knows every button and field on screen. That list is faster and more
   exact than a screenshot. Text recognition and the vision model are used only when the list is not enough.
