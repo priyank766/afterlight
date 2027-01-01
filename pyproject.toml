@@ -1,7 +1,7 @@
 [project]
 name = "afterlight"
 version = "0.1.0"
-description = "A voice agent for Windows that runs on your own graphics card"
+description = "A voice agent for Windows that runs on your own machine"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
