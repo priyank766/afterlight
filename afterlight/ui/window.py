@@ -21,18 +21,18 @@ EXAMPLES = ("Open Chrome and search for running shoes", "Turn on night light", "
 
 
 STYLE = f"""
-    #page, #scroll, #rows {{ background: {X.INK}; border: 0; }}
+    #page {{ background: {X.INK}; }} #scroll, #rows {{ background: transparent; border: 0; }}
     QLabel {{ color: {X.TEXT}; font: 400 14px {X.SANS}; background: transparent; }}
-    #name {{ font: 600 17px {X.SHOW}; }} #hero {{ font: 600 25px {X.SHOW}; }}
+    #name {{ font: 600 16px {X.SHOW}; }} #title {{ font: 600 28px {X.SHOW}; }} #hero {{ font: 600 28px {X.SHOW}; }}
     #soft {{ color: {X.SOFT}; font: 400 13px {X.SANS}; }} #strong {{ font: 600 14px {X.SANS}; }}
-    #card {{ background: {X.GLASS}; border: 1px solid {X.LINE}; border-radius: 18px; }} #rule {{ background: {X.LINE}; }}
+    #head {{ color: {X.MINT}; font: 600 13px {X.SANS}; }} #rule {{ background: rgba(255,255,255,20); }}
     #ok, #bad {{ font: 14px {X.ICONS}; color: {X.MINT}; }} #bad {{ color: {X.RED}; }}
-    #cap {{ background: rgba(255,255,255,24); border: 1px solid rgba(255,255,255,52); border-bottom: 3px solid rgba(255,255,255,52); border-radius: 10px; padding: 4px 13px 4px 13px; font: 600 19px {X.SHOW}; }}
+    #cap {{ background: rgba(255,255,255,28); border: 0; border-radius: 10px; padding: 5px 13px 6px 13px; font: 600 21px {X.SHOW}; }}
     #tool {{ background: transparent; color: {X.SOFT}; border: 2px solid transparent; border-radius: 12px; font: 17px {X.ICONS}; }}
     #tool:hover {{ background: #171B22; color: {X.TEXT}; }} #tool:focus {{ border-color: {X.MINT}; }}
-    #idea {{ background: transparent; color: {X.TEXT}; border: 1px solid transparent; border-radius: 14px; padding: 12px 14px; font: 400 14px {X.SANS}; text-align: left; }}
-    #idea:hover {{ background: {X.GLASS}; border-color: {X.LINE}; }} #idea:focus {{ border-color: {X.MINT}; }}
-    #ask {{ background: {X.GLASS}; border: 1px solid {X.LINE}; border-radius: 20px; }} #ask[on="true"] {{ border-color: #4E9C8B; }}
+    #idea {{ background: transparent; color: {X.TEXT}; border: 1px solid transparent; border-radius: 12px; padding: 9px 14px; font: 400 14px {X.SANS}; }}
+    #idea:hover {{ background: rgba(255,255,255,16); }} #idea:focus {{ border-color: {X.MINT}; }}
+    #ask {{ background: rgba(9,13,16,226); border: 1px solid rgba(255,255,255,34); border-radius: 18px; }} #ask[on="true"] {{ border-color: rgba(125,245,208,120); }}
     QLineEdit {{ background: transparent; border: 0; color: {X.TEXT}; font: 400 15px {X.SANS}; selection-background-color: #1F6F60; }}
     #send {{ background: {X.TEXT}; color: {X.INK}; border: 2px solid {X.TEXT}; border-radius: 14px; font: 16px {X.ICONS}; }}
     #send:hover {{ background: #FFFFFF; }} #send:disabled {{ background: #171B22; border-color: #171B22; color: {X.SOFT}; }} #send:focus {{ border-color: {X.MINT}; }}
@@ -47,11 +47,13 @@ STYLE = f"""
 
 
 class Stage(QtWidgets.QWidget):
-    """The large piece of glass. Its light shows the same states as the bar on the screen."""
+    """The light along the bottom of the window. It shows the same states as the bar on the screen."""
+
+    TALL = 400
 
     def __init__(self) -> None:
         super().__init__()
-        self.light, self.level = X.Light(floor=.80, veil=.45, tallest=290), lambda: 0.0
+        self.light, self.level = X.Light(floor=.755, tallest=400, spread=1.7), lambda: 0.0
         self.clock = QtCore.QTimer(self, interval=33)
         self.clock.timeout.connect(self._tick)
 
@@ -74,7 +76,7 @@ class Stage(QtWidgets.QWidget):
             self.update()
 
     def paintEvent(self, _) -> None:
-        self.light.paint(QtGui.QPainter(self), QtCore.QRectF(self.rect()), 28)
+        self.light.paint(QtGui.QPainter(self), QtCore.QRectF(self.rect()), 0, bare=True)
 
 
 class Settings(dict):
@@ -182,9 +184,12 @@ class Home(QtWidgets.QWidget):
 
     # ------------------------------------------------------------ building it
     def _main(self) -> QtWidgets.QWidget:
-        page = QtWidgets.QWidget()
+        self.front = page = QtWidgets.QWidget()
+        self.stage = Stage()
+        self.stage.setParent(page)  # behind everything else; resizeEvent keeps it at the bottom
+        self.stage.setAttribute(Qt.WA_TransparentForMouseEvents)
         box = QtWidgets.QVBoxLayout(page)
-        box.setContentsMargins(20, 10, 20, 20)
+        box.setContentsMargins(24, 12, 24, 24)
         box.setSpacing(0)
         logo = QtWidgets.QLabel()
         pic = X.picture(52)
@@ -199,10 +204,8 @@ class Home(QtWidgets.QWidget):
         top.addWidget(self.gear)
         box.addLayout(top)
 
-        self.stage = Stage()
-        self.stage.setMinimumHeight(250)
-        face = QtWidgets.QVBoxLayout(self.stage)
-        face.setContentsMargins(24, 44, 24, 0)
+        face = QtWidgets.QVBoxLayout()
+        face.setContentsMargins(0, 48, 0, 34)
         face.setSpacing(12)
         how = QtWidgets.QHBoxLayout()
         how.setSpacing(10)
@@ -214,28 +217,22 @@ class Home(QtWidgets.QWidget):
         self.state = label("", "soft", wrap=True)
         self.state.setAlignment(Qt.AlignHCenter)
         face.addWidget(self.state)
-        face.addStretch(1)
-        box.addSpacing(12)
-        box.addWidget(self.stage)
-        box.addSpacing(14)
+        box.addLayout(face)
 
         hello = QtWidgets.QWidget()  # shown until the first request
         mid = QtWidgets.QVBoxLayout(hello)
         mid.setContentsMargins(0, 4, 0, 0)
         mid.setSpacing(2)
-        first = label("Things to try", "soft")
-        first.setContentsMargins(15, 0, 0, 4)
-        mid.addWidget(first)
         for idea in EXAMPLES:
-            b = QtWidgets.QPushButton(idea, objectName="idea", cursor=Qt.PointingHandCursor)
+            b = QtWidgets.QPushButton(f"“{idea}”", objectName="idea", cursor=Qt.PointingHandCursor)
             b.clicked.connect(lambda _=False, t=idea: (self.line.setText(t), self.line.setFocus()))
-            mid.addWidget(b)
+            mid.addWidget(b, 0, Qt.AlignHCenter)
         mid.addStretch(1)
 
         rows = QtWidgets.QWidget(objectName="rows")
         self.rows = QtWidgets.QVBoxLayout(rows)
         self.rows.setContentsMargins(0, 0, 0, 12)
-        self.rows.setSpacing(8)
+        self.rows.setSpacing(0)
         self.rows.addStretch(1)
         self.scroll = QtWidgets.QScrollArea(objectName="scroll", widgetResizable=True)
         self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
@@ -266,13 +263,13 @@ class Home(QtWidgets.QWidget):
     def _settings(self, settings: Settings, mics: list[str]) -> QtWidgets.QWidget:
         page = QtWidgets.QWidget()
         box = QtWidgets.QVBoxLayout(page)
-        box.setContentsMargins(20, 14, 20, 20)
-        box.setSpacing(16)
+        box.setContentsMargins(24, 12, 24, 24)
+        box.setSpacing(20)
         top = QtWidgets.QHBoxLayout()
         top.setSpacing(8)
         self.back = self._tool(X.BACK, "Back", lambda: self._page(0))
         top.addWidget(self.back)
-        top.addWidget(label("Settings", "name"))
+        top.addWidget(label("Settings", "title"))
         top.addStretch(1)
         box.addLayout(top)
 
@@ -311,11 +308,11 @@ class Home(QtWidgets.QWidget):
         out = QtWidgets.QWidget()
         box = QtWidgets.QVBoxLayout(out)
         box.setContentsMargins(0, 0, 0, 0)
-        box.setSpacing(8)
-        box.addWidget(label(title, "soft"))
-        card = QtWidgets.QFrame(objectName="card")
+        box.setSpacing(2)
+        box.addWidget(label(title, "head"))
+        card = QtWidgets.QFrame()
         inner = QtWidgets.QVBoxLayout(card)
-        inner.setContentsMargins(16, 4, 14, 4)
+        inner.setContentsMargins(0, 0, 0, 0)
         inner.setSpacing(0)
         for i, (name, why, control) in enumerate(rows):
             if i:
@@ -353,6 +350,11 @@ class Home(QtWidgets.QWidget):
             ctypes.windll.dwmapi.DwmSetWindowAttribute(h, key, ctypes.byref(ctypes.c_int(value)), 4)
         # The name and icon are in the window already, so the title bar leaves them out. The taskbar still has them.
         ctypes.windll.uxtheme.SetWindowThemeAttribute(h, 1, ctypes.byref((ctypes.c_uint * 2)(3, 3)), 8)
+
+    def resizeEvent(self, _) -> None:
+        tall = min(Stage.TALL, self.height())
+        self.stage.setGeometry(0, self.height() - tall, self.width(), tall)
+        self.stage.lower()
 
     def eventFilter(self, thing, e) -> bool:
         if thing is self.line and e.type() in (QtCore.QEvent.FocusIn, QtCore.QEvent.FocusOut):
@@ -412,9 +414,9 @@ class Home(QtWidgets.QWidget):
     def add(self, said: str, result: str, ok: bool) -> None:
         self.busy(False)
         self.middle.setCurrentIndex(1)
-        card = QtWidgets.QFrame(objectName="card")
+        card = QtWidgets.QFrame()
         row = QtWidgets.QHBoxLayout(card)
-        row.setContentsMargins(14, 12, 14, 12)
+        row.setContentsMargins(4, 11, 4, 11)
         row.setSpacing(12)
         sign = label(X.CHECK if ok else X.CROSS, "ok" if ok else "bad")
         sign.setAccessibleName("Done" if ok else "Not done")

@@ -26,7 +26,7 @@ ASKING = np.array([[1.0, .90, .66], [1.0, .56, .12], [.80, .20, .16]], np.float3
 FAILED = np.array([[1.0, .74, .68], [.95, .22, .18], [.55, .06, .28]], np.float32)
 #         strength, reach, width, middle: how each state looks before the voice or the clock moves it
 STATES = {"idle": (.42, .30, .62, .5), "loading": (.30, .22, .30, .5), "listening": (.80, .34, .60, .5), "thinking": (.85, .52, .22, .5),
-          "acting": (.85, .52, .22, .5), "waiting": (.75, .40, .75, .5), "asking": (.75, .40, .75, .5), "done": (1.0, .62, .95, .5),
+          "acting": (.85, .52, .22, .5), "waiting": (.75, .40, .75, .5), "asking": (.75, .40, .75, .5), "done": (.80, .46, .95, .5),
           "failed": (.60, .32, .60, .5), "stopped": (.22, .20, .50, .5)}
 
 
@@ -48,9 +48,11 @@ def font(px: int, weight=QtGui.QFont.DemiBold, icons: bool = False) -> QtGui.QFo
 class Light:
     """The aurora, drawn into a small picture that is stretched over the glass. It is all soft, so nothing is lost."""
 
-    def __init__(self, floor: float = .78, veil: float = 0.0, tallest: int = 130) -> None:
+    def __init__(self, floor: float = .78, veil: float = 0.0, tallest: int = 130, spread: float = 1.0) -> None:
         self.floor, self.veil = floor, veil  # where the line lies; how much the light is held back behind the words
+        self.spread = spread  # how much wider than usual the light lies
         self.tallest = tallest  # in taller glass the light does not grow with it
+        self.fold = 1.0 if tallest <= 130 else 2.4  # tall light would otherwise be one single ray
         self.state, self.t, self.last = "idle", 0.0, time.monotonic()
         self.now = np.array(STATES["idle"], np.float32)
         self.colors, self.loud = AURORA.copy(), 0.0
@@ -81,8 +83,8 @@ class Light:
         t = self.t
         x = np.linspace(0, 1, w, dtype=np.float32)
         y = np.linspace(0, 1, h, dtype=np.float32)[:, None]
-        wide = x * w / max(h, 1)  # rays keep their size whatever the shape of the glass
-        env = np.exp(-np.abs((x - middle) / (width * .52)) ** 2.4)
+        wide = x * w / max(h, 1) * self.fold  # rays keep their size whatever the shape of the glass
+        env = np.exp(-np.abs((x - middle) / (width * .52 * self.spread)) ** 2.4)
         line = self.floor + (.035 + .05 * self.loud) * np.sin(x * 5.2 + t * 1.1) + .018 * np.sin(x * 11 - t * 1.7)
         # Curtains: slow folds, with finer rays running through them.
         fold = .5 + .5 * np.sin(wide * 2.1 + t * .8 + 1.4 * np.sin(wide * .9 - t * .5))
@@ -108,15 +110,17 @@ class Light:
             rgb *= (1 - self.veil * np.clip((self.floor - .16 - y) / .22, 0, 1))[..., None]
         return 1 - np.exp(-rgb * power * 1.35)
 
-    def paint(self, p: QtGui.QPainter, box: QtCore.QRectF, radius: float, solid: float = 1.0) -> None:
-        """Glass, light and a rim that catches it."""
-        w, h = max(8, round(box.width() / 2)), max(8, round(box.height()))
+    def paint(self, p: QtGui.QPainter, box: QtCore.QRectF, radius: float, solid: float = 1.0, bare: bool = False) -> None:
+        """Glass, light and a rim that catches it. bare: only the light, on the plain background of a window."""
+        w, h = max(8, round(box.width() / 2)), max(8, round(box.height() / (2 if bare else 1)))
         rgb = self.field(w, h)
         out = np.empty((h, w, 4), np.uint8)
         base = np.array([.030, .036, .048], np.float32) * (1 - .45 * np.linspace(0, 1, h, dtype=np.float32)[:, None, None])
+        if bare:
+            base = np.array(QtGui.QColor(INK).getRgbF()[:3], np.float32)
         out[..., :3] = (np.clip(rgb + base, 0, 1)[..., ::-1] * 255).astype(np.uint8)
         out[..., 3] = 255
-        rim = np.clip(rgb.max(0) * .8 + .16, 0, 1)
+        rim = np.clip(rgb.max(0) * .45 + .15, 0, 1)
         self.keep = out  # QImage only borrows it
         pic = QtGui.QImage(out.data, w, h, w * 4, QtGui.QImage.Format_RGB32)
         p.save()
@@ -129,6 +133,8 @@ class Light:
         p.drawRoundedRect(box, radius, radius)
         p.setOpacity(1.0 if solid == 1.0 else solid)
         self._line(p, box, radius)
+        if bare:
+            return p.restore()
         # The rim is brightest where the light behind it is.
         shine = QtGui.QLinearGradient(box.left(), 0, box.right(), 0)
         for i in range(0, 13):
@@ -137,8 +143,6 @@ class Light:
         p.setBrush(Qt.NoBrush)
         p.setPen(QtGui.QPen(QtGui.QBrush(shine), 1.1))
         p.drawRoundedRect(box.adjusted(.6, .6, -.6, -.6), radius - .6, radius - .6)
-        p.setPen(QtGui.QPen(QtGui.QColor(255, 255, 255, 13), 1))  # the inner edge of the glass
-        p.drawRoundedRect(box.adjusted(1.8, 1.8, -1.8, -1.8), radius - 1.8, radius - 1.8)
         p.restore()
 
 

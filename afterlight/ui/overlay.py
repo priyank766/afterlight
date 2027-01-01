@@ -100,7 +100,7 @@ class Bar(QtWidgets.QWidget):
     """The glass. It opens from its middle, the light in it follows the voice and the work, and it closes again."""
 
     answered = QtCore.Signal(str)
-    WIDE, EDGE, ROUND = 440, 36, 30
+    WIDE, EDGE, ROUND = 420, 36, 26
 
     def __init__(self) -> None:
         super().__init__(None, FLAGS)
@@ -111,9 +111,9 @@ class Bar(QtWidgets.QWidget):
             #sub {{ color: {X.SOFT}; font: 400 13px {X.SANS}; }}
             #sign {{ font: 15px {X.ICONS}; }}
             #key {{ color: {X.SOFT}; font: 400 12px {X.SANS}; }}
-            QPushButton {{ color: {X.TEXT}; background: rgba(255,255,255,26); border: 1px solid rgba(255,255,255,30); border-radius: 14px; padding: 11px 18px; font: 600 14px {X.SANS}; }}
+            QPushButton {{ color: {X.TEXT}; background: rgba(255,255,255,24); border: 0; border-radius: 12px; padding: 11px 18px; font: 600 14px {X.SANS}; }}
             QPushButton:hover {{ background: rgba(255,255,255,46); }} QPushButton:pressed {{ background: rgba(255,255,255,16); }}
-            QPushButton#yes {{ background: {X.TEXT}; border-color: {X.TEXT}; color: {X.INK}; }} QPushButton#yes:hover {{ background: #FFFFFF; }}""")
+            QPushButton#yes {{ background: {X.TEXT}; color: {X.INK}; }} QPushButton#yes:hover {{ background: #FFFFFF; }}""")
         outer = QtWidgets.QVBoxLayout(self)
         outer.setContentsMargins(self.EDGE, 12, self.EDGE, self.EDGE + 8)  # room for the shadow
         outer.setSizeConstraint(QtWidgets.QLayout.SetFixedSize)
