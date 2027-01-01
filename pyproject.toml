@@ -1,0 +1,26 @@
+[project]
+name = "afterlight"
+version = "0.1.0"
+description = "A voice agent for Windows that runs on your own graphics card"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "comtypes>=1.5.1",
+    "dxcam>=0.3.0",
+    "httpx>=0.29.0",
+    "mss>=10.2.0",
+    "numpy>=2.5.5",
+    "pillow>=13.0.0",
+    "pyside6-essentials>=6.12.1",
+    "pytest>=9.2.0",
+    "pywin32>=312",
+    "sherpa-onnx>=2.0.4",
+    "sounddevice>=0.5.6",
+    "winrt-runtime>=4.2.1",
+    "winrt-windows-foundation>=4!10.0.28000.3231",
+    "winrt-windows-foundation-collections>=4!10.0.28000.3231",
+    "winrt-windows-globalization>=4!10.0.28000.3231",
+    "winrt-windows-graphics-imaging>=4!10.0.28000.3231",
+    "winrt-windows-media-ocr>=4!10.0.28000.3231",
+    "winrt-windows-storage-streams>=4!10.0.28000.3231",
+]
