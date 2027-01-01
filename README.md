@@ -125,3 +125,7 @@ in [How it works](docs/how-it-works.md#tests).
 - [Qt for Python](https://doc.qt.io/qtforpython-6/) for the windows
 - Ideas from [openSkydive](https://github.com/ThinkFlowLab/openSkydive),
   [Freefall](https://walidboulanouar.github.io/freefall/) and [NOCA](https://github.com/NVIDIA/NOCA)
+
+## License
+
+[MIT](LICENSE). The models and libraries that setup downloads have licenses of their own.

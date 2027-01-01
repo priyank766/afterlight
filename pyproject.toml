@@ -3,6 +3,7 @@ name = "afterlight"
 version = "0.1.0"
 description = "A voice agent for Windows that runs on your own machine"
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
     "comtypes>=1.5.1",
