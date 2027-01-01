@@ -132,7 +132,7 @@ def main() -> int:
         agent.start()
         folder = E.find_model(B.ROOT)
         if folder and not a.say:
-            names = B.ROOT / "names.txt"  # words to listen for, one per line
+            names = B.ROOT / "names.txt"  # the user's own words to listen for, one per line
             to.heard_ready.emit(E.Recognizer(folder, names=names.read_text(encoding="utf-8").splitlines() if names.exists() else []))
 
     def listen(rec) -> None:  # on the window's thread, where the sound library was started

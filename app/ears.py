@@ -55,6 +55,9 @@ def find_model(root: Path) -> Path | None:
     return hits[0].parent if hits else None
 
 
+COMMON = ("MKBHD", "YouTube", "WhatsApp", "Gmail", "Notepad", "Chrome", "Wikipedia", "Flipkart", "LinkedIn", "GitHub")  # often misheard
+
+
 def hints(names: list[str], limit: int = 60) -> str:
     """Names worth expecting, in the form sherpa-onnx wants: "MKBHD/Rahul Mehta"."""
     seen: dict[str, str] = {}
@@ -73,7 +76,7 @@ class Recognizer:
 
         pick = lambda part: str(next(folder.glob(f"*{part}*.onnx")))
         vocab = folder / "bpe.vocab"
-        self.names = list(names) or ["YouTube"]
+        self.names = [*names, *COMMON]
         self.can_hint = vocab.exists()
         # Above about 2, hints start to put names where none were said ("Stop" became "LinkedIn LinkedIn").
         extra = dict(decoding_method="modified_beam_search", hotwords_score=1.5, modeling_unit="bpe", bpe_vocab=str(vocab)) if self.can_hint else {}

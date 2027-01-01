@@ -63,7 +63,7 @@ instant even when "and pause it" is not.
 ## 6. Voice
 
 - The laptop microphone, not a headset's phone-quality one. Words are expected from the screen, the open tabs, the
-  session memory and `names.txt`.
+  session memory, a few common names, and the ones you add in Settings.
 - What was heard is shown at once, so a mishearing is seen before it does harm.
 - A misheard name is matched by sound to something on the screen or in memory; if two fit, it asks.
 

@@ -2,6 +2,7 @@
 vendor/
 # made while running; recipes and routes hold words from your own requests
 settings.json
+names.txt
 recipes.json
 routes.json
 remembered.json

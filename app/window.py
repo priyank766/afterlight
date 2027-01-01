@@ -288,7 +288,7 @@ class Home(QtWidgets.QWidget):
         self.mic.activated.connect(lambda _: self.mic_chosen.emit(self.mic.currentData()))
         self.words = QtWidgets.QPushButton("Edit", objectName="plain", cursor=Qt.PointingHandCursor)
         self.words.setAccessibleName("Edit names and words")
-        self.words.clicked.connect(lambda: subprocess.Popen(["notepad.exe", str(ROOT / "names.txt")]))
+        self.words.clicked.connect(self._words)
         box.addWidget(self._group("Voice", [
             ("Microphone", "Automatic uses the laptop's own. Bluetooth ones sound like a phone call.", self.mic),
             ("Names and words", "One per line, for names it mishears. Used from the next start.", self.words)]))
@@ -386,6 +386,11 @@ class Home(QtWidgets.QWidget):
     def away(self) -> None:
         """Out of the way, so that the window the request is about is in front again."""
         self.showMinimized()
+
+    def _words(self) -> None:
+        own = ROOT / "names.txt"
+        own.touch()  # Notepad would ask whether to create it
+        subprocess.Popen(["notepad.exe", str(own)])
 
     def _boot(self, on: bool) -> None:
         try:
