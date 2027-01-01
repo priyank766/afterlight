@@ -1,9 +1,6 @@
-<p align="center"><img src="docs/hero.png" alt="The Afterlight bar hearing the words: Reply to Asha that Friday works" width="100%"></p>
+<h1 align="center"><img src="docs/hero.svg" alt="Afterlight. Hold a key, say what you want, and your laptop does it." width="100%"></h1>
 
-<h1 align="center">Afterlight</h1>
-
-<p align="center"><b>Hold a key, say what you want, and your laptop does it.</b><br>
-A voice agent for Windows that runs entirely on your own machine.</p>
+<p align="center">A voice agent for Windows that runs entirely on your own machine.</p>
 
 <p align="center">
 <a href="#what-it-can-do">What it can do</a> ·
@@ -30,10 +27,6 @@ laptop, with 6 GB of graphics memory.
 | "Keep Chrome and Notepad side by side" | Arranges the windows |
 
 It remembers your last few requests and the tab each one was in, so you can build on them instead of starting over.
-
-<p align="center"><img src="docs/bar.png" alt="The bar listening, working and done, and two questions with buttons" width="100%"></p>
-
-The line of light follows your voice. Amber means it needs an answer from you. When it is done, the bar leaves.
 
 ## Install
 
@@ -72,14 +65,9 @@ Start Afterlight, then hold **Caps Lock**, speak, and let go.
 It understands English and answers on screen, not aloud. If it mishears a name, add the name under
 **Settings → Names and words**. Keep the charger plugged in: on battery it is noticeably slower.
 
-<p align="center"><img src="docs/window.png" alt="The Afterlight window with recent requests, and its settings" width="100%"></p>
-
 ## How it works
 
-1. **Listen.** Your words become text while you speak, on the processor.
-2. **Look.** It reads the buttons, fields and text of the window in front.
-3. **Act.** Qwen, on the graphics card, picks the next step, and Windows carries it out. If the step needs your Yes, it asks.
-4. **Check.** It looks again, and goes on until the request is done.
+<p align="center"><img src="docs/steps.svg" alt="Listen: your words become text while you speak. Look: it reads the buttons and text in the window. Act: it picks the next step, and asks if it matters. Check: it looks again until the request is done." width="100%"></p>
 
 Why it is quick:
 
