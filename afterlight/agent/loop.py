@@ -40,6 +40,10 @@ _COUNTS = re.compile(r"\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|
 
 
 _FAILED = ("I got stuck", "I can't", "I cannot", "I couldn't", "I could not", "I didn't", "I did not")
+_OPENS = re.compile(r"(?:please |now |also )*(?:open|show|find|look up)\b", re.I)
+_SHUTS = re.compile(r"(?:please |now |also )*(?:close|shut|get rid of)\b", re.I)
+_PRESSES = {"save", "add", "send", "submit", "apply", "book", "order", "buy", "pay", "delet", "delete", "remov", "remove", "download", "follow", "subscribe", "join", "post", "confirm", "creat", "create", "install", "print", "share", "upload", "register"}
+_NEGATED = re.compile(r"\b(?:do ?n[o']?t|don'?t|without|never|not)\b(?:\s+\w+){1,4}")
 _COUNTS_AS_DONE = {"find", "close", "point", "open", "shot", "tile", "click", "double", "right", "type", "keys", "scroll", "read", "see", "ask"}
 _FUZZY = {"thing", "stuff", "something", "anything", "make", "work", "ok", "kuch", "do", "karo", "some", "one", "1", "whatever"}
 _CHOOSES = re.compile(r"cheap|expensive|best|worst|most|least|top|first|second|third|last|latest|newest|oldest|next|other|any\b|random|his|her|their|which|what|how|when|where", re.I)
@@ -68,6 +72,8 @@ _CHATTER = re.compile(r"(?<!then)(?<!and)(?<!or)(?<!then )(?<!and )(?<!or )\s*\b
 
 _MUTTER = re.compile(r"\s*(?:^|(?<=[.!?] ))(?:so )?I (?:will|should|need to|have to|must) (?:not |now |just )?(?:say|press|click|repeat|try|check|stop|do)\b[^.?!]*[.?!]?", re.I)
 
+# One button with two faces: once pressed, it offers the opposite.
+_FLIPS = [(a, b) for x, y in (("play", "pause"), ("unmute", "mute"), ("unfollow", "follow"), ("unlike", "like"), ("unsave", "save"), ("turn off", "turn on"), ("disconnect", "connect")) for a, b in ((x, y), (y, x))]
 # A button that would undo what was asked for: it is so already. "Pause" after "play the song" would stop it.
 _UNDOES = [(re.compile(b, re.I), re.compile(w, re.I)) for b, w in (
     (r"pause\b", r"\b(play|start|watch|listen|resume)\b"), (r"mute\b", r"\bunmute\b"), (r"unmute\b", r"\bmute\b"), (r"(turn|switch) off\b", r"\b(turn|switch)\b.*\bon\b|\benable\b"),
@@ -135,6 +141,7 @@ class Agent(threading.Thread):
         self.image: tuple[tuple, str] | None = None
         self.far: tuple[tuple, list] = ((), [])  # controls scrolled out of view, for the page they belong to
         self.reach: dict[int, tuple] = {}
+        self.numbers: dict[int, tuple] = {}
         self.recipes = recipes or Recipes()
         self.routes, self.advice = routes or Routes(), []
         self.views: dict[int, Snapshot] = {}  # every window the model has been shown in this task
@@ -334,6 +341,8 @@ class Agent(threading.Thread):
         self.seen, self.by_key, self.typed = "", False, None
         self.rewrote, self.reach, self.unseen, self.refused = "", {}, 0, False
         self.slow, self.lead, self.sought, self.pressed, self.wrote, self.went, self.last, self.agreed = False, "", False, set(), set(), set(), "", False
+        self.numbers: dict[int, tuple] = {}  # every number given out: what it stood for, and on which page
+        self.hit, self.reminded = set(), set()  # buttons pressed, by page; pages where one was called for and not pressed
         self.again, self.kind = set(), "Picture"  # windows to show in full again; what `pictured` is
         self.hunted = False  # whether this turn searched
         self.barren: set[str] = set()  # places whose own search found nothing for this request
@@ -377,6 +386,7 @@ class Agent(threading.Thread):
             self.memory.add(said, self.want or said, message, self.snap, worked, "; ".join(self.did[-5:]))
 
     def note_page(self, snap: Snapshot, text: str = "") -> None:
+        self.numbers.update({e.id: (e.role, e.name, snap.hwnd, snap.title) for e in snap.elements if e.name})
         if snap.app not in safety.BLOCKED | safety.CHAT_APPS:
             self.memory.see(snap, text, self.wrote)
 
@@ -636,6 +646,15 @@ class Agent(threading.Thread):
                 asked = True
                 results.append("check these parts, they may not be done yet: " + "; ".join(todo[at + 1:]) + ". Do what is missing, or say done if they are all done")
                 end = None
+            if end and end.op == "done" and self.moved and not end.text.startswith(_FAILED):
+                try:
+                    first = self.leaving()
+                except Replan as e:
+                    first = str(e)
+                if first:
+                    end = None
+                    results.append(first)
+                    self.refresh()
             self.slow = self.slow or bool(self.trouble) or changed and not moved
             doubted = doubted and not moved
             if end and end.op == "done" and self.barren and not went_on and (_UNSEEN.search(end.text) or end.text.startswith(_FAILED)) and self.elsewhere():
@@ -1029,19 +1048,101 @@ class Agent(threading.Thread):
                     break
         return el
 
+    def renumbered(self, i: int, back: bool = False) -> Element | None:
+        """A page that is drawn again gets new numbers. The old one still says which control was meant, if only one fits now."""
+        if i not in self.numbers:
+            return None
+        role, name, hwnd, title = self.numbers[i]
+        v = self.snap if self.snap.hwnd == hwnd else self.views.get(hwnd)
+        same = [e for e in v.elements if (e.role, e.name) == (role, name)] if v else []
+        if len(same) == 1:
+            self.snap = v
+            return same[0]
+        if v and v.title != title and not same:
+            tab = next((e for e in v.elements if e.role == "tab" and e.state != "selected" and e.name and (e.name in title or title in e.name)), None)
+            typed = any(e.role in safety.EDITABLE and e.value and not perceive.ADDRESS.search(e.name) for e in v.elements)
+            if back and not tab and not typed and v.app in _BROWSERS:
+                self.snap = v
+                if self.leaving():
+                    raise Replan("something asked for on this page was opened first; go on with the next part")
+                self._keys(Cmd("keys", text="alt+left"))
+                end = time.perf_counter() + 2.5
+                while time.perf_counter() < end:
+                    self.check()
+                    self.snap = self.views[hwnd] = self.reader.read(hwnd)
+                    same = [e for e in self.snap.elements if (e.role, e.name) == (role, name)]
+                    if len(same) == 1 and self.reader.live(same[0], hwnd):
+                        self.note_page(self.snap)
+                        return same[0]
+                    time.sleep(0.05)
+                raise Replan(f"went back a page to look for {name[:40]!r}, which is not there")
+            raise Replan(f"{i} {name[:40]!r} was on the page {title[:50]!r}, and {v.title[:50]!r} is in front now" + (f". Go there first with click {tab.id}" if tab else ""))
+        return None
+
     def find(self, cmd: Cmd) -> Element:
-        el = self.lookup(cmd.id)
+        el = self.lookup(cmd.id) or self.renumbered(cmd.id, back=cmd.op in ("click", "double"))
         if el is None:
             raise Replan(f"there is no control {cmd.id}")
         if el.raw is None and self.stale:  # found in pixels, and the pixels have moved since
             raise Replan(f"{cmd.id} was read from a picture and the screen has changed since")
         now = self.reader.live(el, self.snap.hwnd)
+        if now is None and not el.enabled and self.stale:
+            now = self.unlocked(el)
         if now is None and not el.enabled:
             open_ = [f"{e.id} {e.role} {e.name[:40]!r}" for e in self.snap.elements if e.enabled and e.name and (e.role in ("radio", "checkbox") and e.state != "on" or e.role in ("edit", "combo") and not e.value and not safety.SEARCHY.search(e.name))][:10]
             raise Replan(f"{cmd.id} {el.name[:40]!r} is greyed out, so it cannot be pressed yet" + (f". Something has to be chosen or filled in first: {', '.join(open_)}" if open_ else ""))
         if now is None:
             raise Replan(f"control {cmd.id} is gone or changed")
         return now
+
+    def unlocked(self, el: Element) -> Element | None:
+        """Choosing a size makes "Add to cart" available a moment later, often as a new control with the same name."""
+        h, end = self.snap.hwnd, time.perf_counter() + 1.0
+        while time.perf_counter() < end:
+            self.check()
+            same = [e for e in self.reader.read(h).elements if (e.role, e.name) == (el.role, el.name)]
+            if len(same) != 1:
+                return None
+            now = self.reader.live(same[0], h) if same[0].enabled else None
+            if now:
+                self.reach[now.id] = now, h
+                return now
+            time.sleep(0.05)
+        return None
+
+    def leaving(self, to: Element | None = None) -> str:
+        """Before leaving a page the request names: was the button it was opened for pressed? "Save the flat in Aundh" takes a Save,
+        and with two flats to save a small model opens the first, goes on to the second, and says that both are saved."""
+        page = self.snap.title.split(" - ")[0]
+        if page in self.reminded:
+            return ""
+        for part in parts(self.said):  # "open my october bill and then ...", and that bill is listed right here
+            want = perceive.tokens(part) - perceive.COMMON - {"open", "show", "find", "look"}
+            fits = [e for e in self.snap.elements if e.role in ("link", "item") and want <= perceive.tokens(e.name)] if len(want) > 1 and _OPENS.match(part) else []
+            if len(fits) == 1 and fits[0].name not in self.tried and (to is None or to.name != fits[0].name) and not want <= perceive.tokens(page):
+                self.reminded.add(page)
+                # Told to open it first, a small model may still go on. It was asked for by name, so open it.
+                return f"{self._click(Cmd('click', id=fits[0].id))}, because the request asks to {part[:60]}. Now go on with the next part"
+        if _CHOOSES.search(self.said):  # "add the cheapest" means looking at some without adding them
+            return ""
+        stems = lambda t: {perceive._stem(w) for w in perceive.words_of(t)}
+        asked = stems(_NEGATED.sub(" ", self.said))
+        if not stems(page) & {perceive._stem(w) for w in perceive.tokens(self.said) - perceive.COMMON} - _PRESSES:
+            return ""
+        left = next((e for e in self.snap.elements if e.role == "button" and e.name and not safety.SEARCHY.search(e.name) and (self.snap.title, e.name) not in self.hit
+                     and perceive._stem((perceive.words_of(e.name) or [""])[0]) in asked & _PRESSES), None)
+        if left:
+            self.reminded.add(page)
+            raise Replan(f"not yet: {left.id} {left.name[:40]!r} on this page was not pressed, and opening {page[:40]!r} did not do it. Press it now if the request asks for it here; if not, go on")
+        return ""
+
+    def uncover(self) -> str:
+        """Say no to an offer that lies over the page, when what is wanted does not show."""
+        shut = perceive.in_the_way(self.snap)
+        if not shut:
+            return ""
+        self._click(Cmd("click", id=shut.id))
+        return f"{shut.name[:30]!r} closed the notice that covered this page; what was under it shows now"
 
     def disambiguate(self, el: Element) -> Element:
         """Two Rahuls in the inbox and the user only said "Rahul": ask, rather than trust the model to notice."""
@@ -1121,6 +1222,14 @@ class Agent(threading.Thread):
             raise Replan(f"{el.id} is the whole page; click something in it by its own number, or use look and describe it")
         if cmd.op != "right":
             el = self.disambiguate(el)
+        if el.role == "tab" and cmd.op == "click" and any(_SHUTS.match(p) and perceive.tokens(p) & perceive.tokens(el.name) - perceive.COMMON for p in parts(self.said)):
+            return self._close(replace(cmd, op="close"))  # "close the news tab": the only thing asked of that tab
+        if cmd.op == "click" and el.role in ("link", "tab") and el.state != "selected":
+            first = self.leaving(el)
+            if first:
+                return first
+        if el.role == "tab" and el.state == "selected" and cmd.op == "click" and perceive.in_the_way(self.snap):
+            return self.uncover()
         if el.role == "tab" and el.state == "selected" and cmd.op == "click":
             if win32.root(win32.foreground()) != self.snap.hwnd:  # its window is behind another one
                 self.front()
@@ -1133,6 +1242,9 @@ class Agent(threading.Thread):
             right = [e for e in self.snap.elements if e.role in ("item", "link", "row", "cell", "treeitem") and e.enabled and len(perceive.tokens(e.name) & need) >= min(2, len(need))]
             raise Replan(f"{el.name[:40]!r} was not pressed: something is on already, and pressing it would stop that. " +
                          (f"What was asked for is opened with click {right[0].id} ({right[0].name[:40]!r})" if right else "If it is the right one, say done; if not, open the right one"))
+        flipped = next(((a, b) for a, b in _FLIPS if el.role == "button" and el.name.lower().startswith(a) and any(n.lower().startswith(b) for _, n in self.hit)), None)
+        if flipped and asked.lower().rfind(flipped[0]) <= asked.lower().rfind(flipped[1]):
+            raise Replan(f"{el.name[:40]!r} was not pressed: {flipped[1]!r} was pressed already and worked, which is why the button now says {el.name[:20]!r}. Pressing it would undo that; go on, or say done")
         press = (el.name, self.snap.signature())
         if el.role == "button" and el.name and press in self.pressed:
             raise Replan(f"{el.name[:40]!r} was already pressed and the screen has not changed since. Pressing it again could do it twice. If that was the last part, say done and that nothing on screen confirmed it")
@@ -1144,6 +1256,7 @@ class Agent(threading.Thread):
         if again:
             raise Replan(f"{el.name[:40]!r} was opened before and is not it{self.untried()}")
         self.tried.add(el.name)
+        self.hit.add((self.snap.title, el.name))
         el = self.acted = self.clicked = self.find(Cmd(cmd.op, id=el.id))  # it may have moved while the card was open
         if cmd.op == "click" and self.snap.app == "explorer.exe" and el.role == "item" and re.search(r"\b(open|kholo|khol|show|go to|go into|enter)\b|खोल", self.said, re.I):
             cmd = replace(cmd, op="double")  # one click only selects a file or folder
@@ -1192,6 +1305,9 @@ class Agent(threading.Thread):
         self.known(cmd.text)
         if el.role == "doc" and not shell and echoes(cmd.text, self.said):
             raise Replan(f"{cmd.text[:60]!r} is only the request in other words, not the answer to it. Look the answer up first{self.sources()}")
+        if el.role not in safety.EDITABLE:
+            free = [f"{e.id} {e.role} {e.name[:40]!r}" for e in self.snap.elements if e.role in safety.EDITABLE and e.enabled and not e.password and not perceive.ADDRESS.search(e.name)][:4]
+            raise Replan(f"{el.id} {el.name[:40]!r} is a {el.role}, not a text field. " + (f"The fields here: {', '.join(free)}" if free else f"This page has no field of its own; use click {el.id} to press it"))
         first = safety.check(cmd, judged, self.snap, self.said, self.ask_every)
         self.gate(first, el.rect)
         if cmd.id != FOCUSED:
@@ -1476,6 +1592,12 @@ class Agent(threading.Thread):
         tab = None if target else self.tab_like(cmd.text)
         if tab and self.show_tab(self.snap.hwnd, tab):
             return f"{tab.name[:50]!r} is now the tab in front"
+        if not target and perceive.in_the_way(self.snap):
+            return self.uncover()
+        unseen = [e for e in self.snap.elements if e.role == "tab" and e.name and e.state != "selected" and e.name not in self.tried and e.name.lower() != "new tab"]
+        if not target and len(unseen) == 1 and self.snap.app in _BROWSERS and self.show_tab(self.snap.hwnd, unseen[0]):
+            self.tried.add(unseen[0].name)
+            return f"nothing is called {cmd.text[:40]!r}, so {unseen[0].name[:40]!r}, the one tab not looked at yet, is in front now. See whether it is that"
         if not target:
             raise Replan(f"no installed app or website called {cmd.text[:40]!r}{self.elsewhere()}")
         v = safety.check_open(target[0], target[1], self.said)
@@ -1580,6 +1702,8 @@ class Agent(threading.Thread):
         for e in self.snap.elements:
             if want and e.role in ("link", "item", "tab", "button", "menuitem", "checkbox") and want <= perceive.tokens(e.name):
                 return f"it is on this screen: {e.line()}"
+        if perceive.in_the_way(self.snap):
+            return self.uncover()
         box, key = self.search_field(), (self.snap.title.split(" - ")[-2:], sorted(want))
         if box and key not in self.searched:
             self.searched.append(key)

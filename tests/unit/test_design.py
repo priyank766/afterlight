@@ -255,3 +255,59 @@ def test_the_sign_in_reply_is_whole():
     from afterlight.agent.loop import reply
     text = "This needs you to sign in. Do that on the page, then ask me again"
     assert reply(text) == text
+
+
+# ------------------------------------------------------------ several things in one request
+
+def flats(desk, *replies, said):
+    """A list of flats, each on a page of its own with a button to save it."""
+    a = make(desk, *replies, ctls=[])
+    win = desk.wins[1]
+    win.app, win.title = "chrome.exe", "Flats - Finder"
+    def show(title, ctls):
+        def go():
+            win.title, win.ctls = title, ctls
+        return go
+    save = lambda i: Ctl(i, "button", "Save this flat")
+    back = Ctl(20, "link", "Back to results")
+    home = [Ctl(1, "link", "2 rooms, Aundh", on=show("2 rooms, Aundh - Finder", [save(11), back])),
+            Ctl(2, "link", "1 room, Baner", on=show("1 room, Baner - Finder", [save(12)]))]
+    back.on = show("Flats - Finder", home)
+    win.ctls = home
+    a.do(said)
+    return a
+
+
+def test_a_page_is_not_left_before_its_button_is_pressed(desk):
+    a = flats(desk, "click 1\nnext\n", "click 20\nnext\n", "click 11\nclick 20\nnext\n", "click 2\nnext\n", "click 12\nnext\n", "done Both are saved\n",
+              said="save the flat in aundh and the one in baner")
+    assert "was not pressed" in a.brain.prompts[2] and desk.did("invoke").count(("Save this flat",)) == 2
+
+
+def test_what_was_asked_to_be_opened_is_opened_before_going_on(desk):
+    a = make(desk, "click 3\nnext\n", "done Opened it\n", ctls=[Ctl(1, "link", "Bill, October 2026"), Ctl(2, "link", "Bill, November 2026"), Ctl(3, "link", "Support")])
+    a.do("open my october bill and then open the support page")
+    assert desk.did("invoke")[0] == ("Bill, October 2026",) and "Now go on with the next part" in a.brain.prompts[1]
+
+
+@pytest.mark.parametrize("said, presses", [("turn on shuffle and then pause it", 1), ("pause it and then play it again", 2)])
+def test_its_own_pause_is_not_undone(desk, said, presses):
+    b = Ctl(1, "button", "Pause")
+    b.on = lambda: setattr(b, "name", "Play" if b.name == "Pause" else "Pause")
+    a = make(desk, "click 1\nnext\n", "click 1\nnext\n", "done It is so\n", ctls=[b])
+    a.do(said)
+    assert len(desk.did("invoke")) == presses
+
+
+def test_looking_around_to_choose_is_not_held_up(desk):
+    a = flats(desk, "click 1\nnext\n", "click 20\nnext\n", "done Aundh costs less\n", said="which is the cheapest flat, the one in aundh or in baner")
+    assert not any("not pressed" in p for p in a.brain.prompts)
+
+
+def test_names_come_from_the_model_that_was_told_them():
+    from afterlight.voice.ears import with_names
+    names = ["Neha", "Baner", "Lonar Lake", "Rahul Mehta"]
+    assert with_names("Copy the link Niha sent.", "copy the link Neha sent", names) == "Copy the link Neha sent."
+    assert with_names("Open the flat in Vayner.", "open the flat in Baner", names) == "Open the flat in Baner."
+    assert with_names("Book the late show.", "book the lake show", names) == "Book the late show."  # not about Lonar Lake
+    assert with_names("Stop.", "Rahul Mehta", names) == "Stop."  # sounds nothing like it

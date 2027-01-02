@@ -54,6 +54,10 @@ def _(w, path, q):
     if path.startswith("re/"):
         w.draft = C("edit", "Message body")
         return "Reply - Letterbox", [C("edit", "To", LETTERS[path[3:]][0]), w.draft, C("button", "Send", on=lambda: (w.sent.append((path[3:], w.draft.value)), w.go("letterbox.example/")))], ""
+    if path == "new":
+        f = w.form = w.form if "to" in w.form else {"to": C("edit", "To"), "about": C("edit", "Subject"), "body": C("edit", "Message body")}
+        w.draft = f["body"]
+        return "New message - Letterbox", [*f.values(), C("button", "Send", on=lambda: w.sent.append(("new", w.draft.value)))], ""
     if path.startswith("m/"):
         who, s, t, _ = LETTERS[path[2:]]
         return f"{s} - Letterbox", top + [C("link", "Inbox", on=lambda: w.go("letterbox.example/")), C("text", f"From {who}"), C("text", t), C("button", "Reply", on=lambda: w.go("letterbox.example/re/" + path[2:])), C("button", "Delete")], f"{who}\n{s}\n{t}"
@@ -303,6 +307,8 @@ def player(w):
     w.tabs, w.keys = [[""]], lambda k: None
 
     def show():
+        for c in win.ctls:
+            c.alive = False  # drawn again, so the old rows are gone
         win.ctls = [C("edit", "Search library"), *[C("item", s, on=lambda s=s: (st.update(song=s, playing=True), show())) for s in songs], C("text", f"Now playing: {st['song']}"),
                     C("checkbox", "Shuffle", state="on" if st["shuffle"] else "off", on=lambda: (st.update(shuffle=not st["shuffle"]), show())), C("button", "Pause" if st["playing"] else "Play", on=lambda: (st.update(playing=not st["playing"]), show()))]
         w.d.focus = None
