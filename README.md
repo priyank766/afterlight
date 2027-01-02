@@ -43,7 +43,7 @@ cd afterlight
 powershell -ExecutionPolicy Bypass -File setup.ps1
 ```
 
-Setup downloads about 4.8 GB, checks the model files, and adds Afterlight to the Start menu and the desktop. If the
+Setup downloads about 5.1 GB, checks the model files, and adds Afterlight to the Start menu and the desktop. If the
 download stops, run it again and it continues.
 
 ## Use
@@ -123,7 +123,9 @@ in [How it works](docs/how-it-works.md#tests).
 
 - [Qwen3.5-4B](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF) for language and vision, run by
   [llama.cpp](https://github.com/ggml-org/llama.cpp)
-- NVIDIA's [Parakeet TDT 0.6b v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) (CC BY 4.0) for speech, run by
+- [Cohere Transcribe 2 Nano](https://huggingface.co/handy-computer/cohere-transcribe-2.0-nano-gguf) (Apache 2.0) for speech, run
+  by transcribe-cpp
+- NVIDIA's [Parakeet TDT 0.6b v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) (CC BY 4.0) for names, run by
   [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)
 - [Qt for Python](https://doc.qt.io/qtforpython-6/) for the windows
 - Ideas from [openSkydive](https://github.com/ThinkFlowLab/openSkydive),

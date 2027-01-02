@@ -17,6 +17,7 @@ dependencies = [
     "pywin32>=312",
     "sherpa-onnx>=2.0.4",
     "sounddevice>=0.5.6",
+    "transcribe-cpp==0.6.0",
     "winrt-runtime>=4.2.1",
     "winrt-windows-foundation>=4!10.0.28000.3231",
     "winrt-windows-foundation-collections>=4!10.0.28000.3231",

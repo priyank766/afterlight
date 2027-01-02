@@ -1,4 +1,4 @@
-# Sets up Afterlight: Python packages, the two models, llama.cpp, and shortcuts. About 4.8 GB to download.
+# Sets up Afterlight: Python packages, the models, llama.cpp, and shortcuts. About 5.1 GB to download.
 # Run it again at any time: finished downloads are checked and kept, and broken ones continue.
 #   -ShortcutsOnly   only make the shortcuts again, for example after moving the folder
 param([switch]$ShortcutsOnly)
@@ -32,6 +32,8 @@ if (-not $ShortcutsOnly) {
         Get-Checked "$llama/cudart-llama-bin-win-cuda-12.4-x64.zip" 'vendor\tmp\cudart.zip' '8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6'
         foreach ($z in 'llama', 'cudart') { Expand-Archive "vendor\tmp\$z.zip" 'vendor\llama' -Force }
     }
+
+    Get-Checked 'https://huggingface.co/handy-computer/cohere-transcribe-2.0-nano-gguf/resolve/e964315c3683c5c767418452ccce0819f455ac11/cohere-transcribe-2.0-nano-Q4_K_M.gguf' 'vendor\speech\cohere-transcribe-2.0-nano-Q4_K_M.gguf' '96685bb54510d43e6cd7c729d02931a232466721cc4de3cec5d5d4f3438bcf81'
 
     $speech = 'vendor\asr\encoder.int8.weights'
     $sum = 'b6678f0e972a038eb45f0f891c3a6be4a810131570e1d4b4702112a7b5aacfbb'
